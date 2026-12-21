@@ -5,6 +5,7 @@ from html import escape, unescape
 from html.parser import HTMLParser
 import re
 import sys
+import base64
 import json
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else 'site')
@@ -75,6 +76,21 @@ def update_projects(html):
             featured = html[start:end].replace('<div ', '<div data-featured="dresscode" ', 1)
             html = html[:first] + featured + '\n' + html[first:start] + html[end:]
             break
+    slides = []
+    for clip, label in [('pnl','PNL'), ('live','Zora Live'), ('autosell','Autosell')]:
+        name = f'zora-{clip}.mp4'
+        encoded = Path('assets/portfolio', name + '.b64').read_bytes()
+        (ROOT / name).write_bytes(base64.b64decode(encoded, validate=True))
+        slides.append(f'<div class="Slides sliding"><video muted playsinline loop preload="none" aria-label="{label}"><source type="video/mp4" src="/{name}"></video></div>')
+    zora = f'''<div class="project" data-tags="motion,all">
+        <div class="tag"><div class="motion"></div><p>motion</p></div>
+        <div class="slideshow-container" id="project-zora">{''.join(slides)}</div>
+        <div class="info"><p class="title">Zora<br><br><span class="type">motion</span></p><p class="description"></p></div>
+    </div>'''
+    parser = ProjectBlocks(html)
+    parser.feed(html)
+    insert = parser.blocks[0][1]
+    html = html[:insert] + zora + html[insert:]
     return html
 
 
