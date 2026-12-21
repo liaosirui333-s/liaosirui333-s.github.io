@@ -90,7 +90,36 @@ def update_projects(html):
     parser = ProjectBlocks(html)
     parser.feed(html)
     insert = parser.blocks[0][1]
-    html = html[:insert] + zora + html[insert:]
+    for name in ('wind.mp4', 'wind-33.jpg', 'wind-34.webp'):
+        encoded = Path('assets/portfolio', name + '.b64').read_bytes()
+        (ROOT / name).write_bytes(base64.b64decode(encoded, validate=True))
+    wind = '''<div class="project" data-tags="etc,all" style="min-width:0">
+        <div class="tag"><div class="etc"></div><p>etc</p></div>
+        <div id="project-wind" tabindex="0" role="region" aria-label="Wind gallery, scroll horizontally">
+            <video muted loop playsinline preload="none" aria-label="Wind installation"><source type="video/mp4" src="/wind.mp4"></video>
+            <img src="/wind-33.jpg" alt="Wind design and motion">
+            <img src="/wind-34.webp" alt="Wind brand system">
+        </div>
+        <div class="info"><p class="title">Wind<br><br><span class="type">etc</span></p>
+        <div class="wind-buttons"><button type="button" aria-label="Previous Wind item">←</button><button type="button" aria-label="Next Wind item">→</button></div></div>
+    </div>'''
+    html = html[:insert] + zora + wind + html[insert:]
+    html = html.replace('</head>', '''<style>
+    #project-wind{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center;overscroll-behavior-x:contain}
+    #project-wind>*{flex:0 0 100%;width:100%;height:auto;aspect-ratio:1.67;object-fit:contain;scroll-snap-align:start}
+    .wind-buttons{display:flex;gap:6px;align-items:start}
+    .wind-buttons button{background:none;color:inherit;border:0;cursor:pointer;font-size:20px;padding:5px 9px}
+    </style></head>''')
+    html = html.replace('</body>', '''<script>
+    document.querySelectorAll('.wind-buttons button').forEach((button,i)=>{
+      button.addEventListener('click',()=>{
+        const strip=document.getElementById('project-wind');
+        const count=strip.children.length;
+        const next=(Math.round(strip.scrollLeft/strip.clientWidth)+(i?1:-1)+count)%count;
+        strip.scrollTo({left:next*strip.clientWidth,behavior:'smooth'});
+      });
+    });
+    </script></body>''')
     return html
 
 
