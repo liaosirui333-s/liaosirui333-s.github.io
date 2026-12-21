@@ -65,13 +65,16 @@ def update_projects(html):
             block=re.sub(r'<a\b[^>]*href=["\'][^"\']*barrier\.htm[^"\']*["\'][^>]*>.*?</a>','',block,flags=re.S)
             block=re.sub(r'book,\s*,','book,',block)
         html=html[:start]+block+html[end:]
-    if 'id="project-guestbook"' not in html:
-        project='''<div class="project" data-tags="web,etc,all">
-          <div class="tag"><div class="web"></div><p>web</p></div>
-          <div class="slideshow-container" id="project-guestbook"><div class="Slides sliding"><img src="/guestbook-project.svg" alt="Guestbook — floating colored notes and a compact form"></div></div>
-          <div class="info"><p class="title">Guestbook<br><br><span class="type">web, interaction design</span></p><p class="description">A small place to leave a note. Scattered, colorful messages on a minimal page, with a private interface to review, edit, and remove notes.</p><p><a href="/guestbook/">leave a note ↗</a></p></div>
-        </div>'''
-        html=html.replace('<div class="project-list">','<div class="project-list">\n'+project,1)
+    html = re.sub(r'<br><br>guestbook\s*<a\b[^>]*>here</a>\.?', '', html, flags=re.I)
+    # Put Dresscode first before the browser starts shuffling the remaining work.
+    parser = ProjectBlocks(html)
+    parser.feed(html)
+    for start, end in parser.blocks:
+        if 'dresscode/ds1.jpg' in html[start:end]:
+            first = parser.blocks[0][0]
+            featured = html[start:end].replace('<div ', '<div data-featured="dresscode" ', 1)
+            html = html[:first] + featured + '\n' + html[first:start] + html[end:]
+            break
     return html
 
 
@@ -126,7 +129,7 @@ for filename, canonical in [('index.html', '/'), ('index2.html', '/design/')]:
         html = html.replace('</head>', '<style>.slideshow-container{min-height:220px}.Slides.sliding{min-height:180px}img[data-src]{min-height:180px}.Slides.sliding img{max-width:100%}</style>\n</head>')
     else:
         html = re.sub(r'<script type="module" src="wind.js"></script>', '<script>const startWind=()=>import("/wind.js?v=20261115-readable-hint-4").catch(()=>{});if("requestIdleCallback" in window)requestIdleCallback(startWind,{timeout:1600});else setTimeout(startWind,600);</script>', html)
-    html = re.sub(r'(src|href)="index\.(js|css)(?:%3F[^" ]*|\?[^" ]*)?"', lambda m: m[1] + '="/index.' + m[2] + '?v=20261114-2"', html)
+    html = re.sub(r'(src|href)="index\.(js|css)(?:%3F[^" ]*|\?[^" ]*)?"', lambda m: m[1] + '="/index.' + m[2] + '?v=dresscode-first-1"', html)
     # Old platform links resolve to the user's domain when opened in a browser.
     redirect = '<script>if(location.hostname.endsWith("chatgpt.site"))location.replace("https://liaosirui.online' + canonical + '"+location.search+location.hash);</script>'
     html = html.replace('<head>', '<head>\n' + redirect)
@@ -137,6 +140,8 @@ js = script.read_text()
 marker = '// 找到所有幻灯片中的视频'
 if marker in js:
     js = js.split(marker)[0]
+js = js.replace("return child.classList.contains('project');",
+                "return child.classList.contains('project') && child.dataset.featured !== 'dresscode';")
 # Keep filter counts in sync with visible portfolio projects.
 if 'portfolio-counts' not in js:
     js += '''
