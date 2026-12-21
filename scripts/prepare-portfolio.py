@@ -100,7 +100,7 @@ def update_projects(html):
     labels = ['Green mirrored pattern', 'Balancing stones', 'Who?', 'I love U', 'Black and white geometry', 'Orbiting spheres', 'Rear view', 'Rainbow refraction', 'Green light']
     for i, label in enumerate(labels, 1):
         video = i in (4, 6, 8)
-        name = 'wind-8-trim.mp4' if i == 8 else f'wind-{i}.' + ('mp4' if video else 'webp')
+        name = f'wind-hd-{i}.' + ('mp4' if video else 'webp')
         if video:
             items.append(f'<video muted loop playsinline preload="none" aria-label="{label}"><source type="video/mp4" src="/{name}"></video>')
         else:
