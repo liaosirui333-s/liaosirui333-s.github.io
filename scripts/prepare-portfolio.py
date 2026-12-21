@@ -56,6 +56,12 @@ class ProjectBlocks(HTMLParser):
             self.depth-=1
 
 def update_projects(html):
+    # Exclude only Linforni Valentine's Day, including its slide wrapper.
+    html = re.sub(
+        r'<div class="Slides sliding">\s*<div[^>]*>\s*<iframe\b[^>]*'
+        r'player\.vimeo\.com/video/800710538\b[^>]*></iframe>\s*</div>\s*</div>',
+        '', html, count=1)
+
     parser=ProjectBlocks(html);parser.feed(html)
     for start,end in reversed(parser.blocks):
         block=html[start:end]
