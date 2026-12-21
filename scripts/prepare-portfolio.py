@@ -101,35 +101,13 @@ def update_projects(html):
             items.append(f'<img src="/{name}" alt="{label}">')
         encoded = Path('assets/portfolio', name + '.b64').read_bytes()
         (ROOT / name).write_bytes(base64.b64decode(encoded, validate=True))
-    wind = f'''<div class="project" data-tags="etc,all" style="min-width:0">
+    wind_slides = ''.join(f'<div class="Slides sliding">{item}</div>' for item in items)
+    wind = f'''<div class="project" data-tags="etc,all">
         <div class="tag"><div class="etc"></div><p>etc</p></div>
-        <div id="project-wind" tabindex="0" role="region" aria-label="Wind gallery, scroll horizontally">
-            {''.join(items)}
-        </div>
-        <div class="info"><p class="title">Wind<br><br><span class="type">etc</span></p>
-        <div class="wind-buttons"><span aria-live="polite">1 / 9</span><button type="button" aria-label="Previous Wind item">←</button><button type="button" aria-label="Next Wind item">→</button></div></div>
+        <div class="slideshow-container" id="project-wind">{wind_slides}</div>
+        <div class="info"><p class="title">Wind<br><br><span class="type">etc</span></p><p class="description"></p></div>
     </div>'''
     html = html[:insert] + zora + wind + html[insert:]
-    html = html.replace('</head>', '''<style>
-    #project-wind{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center;overscroll-behavior-x:contain}
-    #project-wind>*{flex:0 0 100%;width:100%;height:auto;max-height:none;aspect-ratio:4/5;object-fit:contain;scroll-snap-align:start}
-    .wind-buttons{display:flex;gap:6px;align-items:center}
-    .wind-buttons button{background:none;color:inherit;border:0;cursor:pointer;font-size:20px;padding:5px 9px}
-    </style></head>''')
-    html = html.replace('</body>', '''<script>
-    const windGallery=document.getElementById('project-wind');
-    windGallery.addEventListener('scroll',()=>{
-      if(windGallery.clientWidth)document.querySelector('.wind-buttons span').textContent=(1+Math.round(windGallery.scrollLeft/windGallery.clientWidth))+' / 9';
-    });
-    document.querySelectorAll('.wind-buttons button').forEach((button,i)=>{
-      button.addEventListener('click',()=>{
-        const strip=document.getElementById('project-wind');
-        const count=strip.children.length;
-        const next=(Math.round(strip.scrollLeft/strip.clientWidth)+(i?1:-1)+count)%count;
-        strip.scrollTo({left:next*strip.clientWidth,behavior:'smooth'});
-      });
-    });
-    </script></body>''')
     return html
 
 
