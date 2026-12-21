@@ -78,7 +78,7 @@ def update_projects(html):
             break
     slides = []
     for clip, label in [('pnl','PNL'), ('live','Zora Live'), ('autosell','Autosell')]:
-        name = f'zora-{clip}.mp4'
+        name = f'zora-{clip}-clean.mp4'
         encoded = Path('assets/portfolio', name + '.b64').read_bytes()
         (ROOT / name).write_bytes(base64.b64decode(encoded, validate=True))
         slides.append(f'<div class="Slides sliding"><video muted playsinline loop preload="none" aria-label="{label}"><source type="video/mp4" src="/{name}"></video></div>')
@@ -90,27 +90,37 @@ def update_projects(html):
     parser = ProjectBlocks(html)
     parser.feed(html)
     insert = parser.blocks[0][1]
-    for name in ('wind.mp4', 'wind-33.jpg', 'wind-34.webp'):
+    items = []
+    labels = ['Green mirrored pattern', 'Balancing stones', 'Who?', 'I love U', 'Black and white geometry', 'Orbiting spheres', 'Rear view', 'Rainbow refraction', 'Green light']
+    for i, label in enumerate(labels, 1):
+        video = i in (4, 6, 8)
+        name = f'wind-{i}.' + ('mp4' if video else 'webp')
+        if video:
+            items.append(f'<video muted loop playsinline preload="none" aria-label="{label}"><source type="video/mp4" src="/{name}"></video>')
+        else:
+            items.append(f'<img src="/{name}" alt="{label}">')
         encoded = Path('assets/portfolio', name + '.b64').read_bytes()
         (ROOT / name).write_bytes(base64.b64decode(encoded, validate=True))
-    wind = '''<div class="project" data-tags="etc,all" style="min-width:0">
+    wind = f'''<div class="project" data-tags="etc,all" style="min-width:0">
         <div class="tag"><div class="etc"></div><p>etc</p></div>
         <div id="project-wind" tabindex="0" role="region" aria-label="Wind gallery, scroll horizontally">
-            <video muted loop playsinline preload="none" aria-label="Wind installation"><source type="video/mp4" src="/wind.mp4"></video>
-            <img src="/wind-33.jpg" alt="Wind design and motion">
-            <img src="/wind-34.webp" alt="Wind brand system">
+            {''.join(items)}
         </div>
         <div class="info"><p class="title">Wind<br><br><span class="type">etc</span></p>
-        <div class="wind-buttons"><button type="button" aria-label="Previous Wind item">←</button><button type="button" aria-label="Next Wind item">→</button></div></div>
+        <div class="wind-buttons"><span aria-live="polite">1 / 9</span><button type="button" aria-label="Previous Wind item">←</button><button type="button" aria-label="Next Wind item">→</button></div></div>
     </div>'''
     html = html[:insert] + zora + wind + html[insert:]
     html = html.replace('</head>', '''<style>
     #project-wind{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center;overscroll-behavior-x:contain}
-    #project-wind>*{flex:0 0 100%;width:100%;height:auto;aspect-ratio:1.67;object-fit:contain;scroll-snap-align:start}
-    .wind-buttons{display:flex;gap:6px;align-items:start}
+    #project-wind>*{flex:0 0 100%;width:100%;height:auto;max-height:none;aspect-ratio:4/5;object-fit:contain;scroll-snap-align:start}
+    .wind-buttons{display:flex;gap:6px;align-items:center}
     .wind-buttons button{background:none;color:inherit;border:0;cursor:pointer;font-size:20px;padding:5px 9px}
     </style></head>''')
     html = html.replace('</body>', '''<script>
+    const windGallery=document.getElementById('project-wind');
+    windGallery.addEventListener('scroll',()=>{
+      if(windGallery.clientWidth)document.querySelector('.wind-buttons span').textContent=(1+Math.round(windGallery.scrollLeft/windGallery.clientWidth))+' / 9';
+    });
     document.querySelectorAll('.wind-buttons button').forEach((button,i)=>{
       button.addEventListener('click',()=>{
         const strip=document.getElementById('project-wind');
