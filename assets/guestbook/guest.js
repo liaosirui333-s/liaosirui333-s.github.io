@@ -1,5 +1,7 @@
 (() => {
-  const api = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? '/api/guestbook' : 'https://rui-portfolio-2026.liaosirui3.chatgpt.site/api/guestbook';
+  const backend = 'https://rui-portfolio-2026.liaosirui3.chatgpt.site';
+  const direct = location.origin === backend;
+  const api = direct || location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? '/api/guestbook' : backend + '/api/guestbook';
   const form = document.querySelector('#guest-form');
   const status = document.querySelector('#status');
   const button = form.querySelector('button');
@@ -25,10 +27,14 @@
   const time = () => document.querySelector('#time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   time(); setInterval(time,60000);
   async function request(url, options) {
-    const response = await fetch(url, options);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not connect. Please try again.');
-    return data;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options?.method === 'POST' ? 20000 : 6500);
+    try {
+      const response = await fetch(url, {credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', ...options, signal:controller.signal});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not connect. Please try again.');
+      return data;
+    } finally { clearTimeout(timer); }
   }
   async function getChallenge() {
     challenge = await request(api + '/challenge');
@@ -66,5 +72,38 @@
     } catch(error){status.textContent=error.message;}
     finally {try{await getChallenge();}catch{status.textContent+=' Please reload to try again.';}}
   });
-  Promise.all([getChallenge(),load(true)]).catch(error=>{status.textContent=error.message;});
+  async function loadInitial() {
+    const results = await Promise.allSettled([getChallenge(), load(true)]);
+    if (results.some(result => result.status === 'rejected')) throw new Error('Could not load.');
+  }
+  async function initialize() {
+    status.textContent = '';
+    try {
+      await loadInitial();
+    } catch (error) {
+      // A second GET is safe; never automatically retry a submitted note.
+      try {
+        await loadInitial();
+      } catch {
+        status.textContent = 'Could not load the guestbook. ';
+        const retry = document.createElement('a');
+        retry.href = '#'; retry.textContent = 'Try again';
+        retry.addEventListener('click', event => { event.preventDefault(); initialize(); });
+        status.append(retry);
+        if (!direct) {
+          const fallback = document.createElement('a');
+          fallback.href = backend + '/guestbook/?direct=1';
+          fallback.textContent = 'Open guestbook directly';
+          status.append(document.createTextNode(' · '), fallback);
+          if (/Instagram|FBAN|FBAV/i.test(navigator.userAgent) &&
+              !form.elements.xinming.value && !form.elements.liuyan.value) {
+            location.replace(fallback.href);
+          }
+        } else {
+          status.append(document.createTextNode(' · If you are in Instagram, open this page in your browser.'));
+        }
+      }
+    }
+  }
+  initialize();
 })();
